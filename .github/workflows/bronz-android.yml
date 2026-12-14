@@ -1,0 +1,41 @@
+name: Bronz Android
+
+on:
+  workflow_dispatch:
+
+jobs:
+  bronz-android:
+    name: بناء برونز لقوقل بلاي (AAB)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: سحب تطبيق برونز
+        uses: actions/checkout@v4
+        with:
+          repository: almubarky05588-lab/-bronz-app
+          path: bronz
+
+      - name: تثبيت Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: تثبيت Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: تجهيز وبناء أندرويد
+        env:
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: bash bronz/ci/android_prepare.sh ${{ github.run_number }}
+
+      - name: رفع الملفات
+        uses: actions/upload-artifact@v4
+        with:
+          name: bronz-android
+          path: bronz/out/*
