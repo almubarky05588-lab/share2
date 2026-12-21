@@ -2,13 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../services/battle_service.dart';
 import '../services/supabase_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/share_bottom_nav.dart';
-import 'battles_screen.dart';
 import 'compose_screen.dart';
 import 'explore_screen.dart';
+import 'match_screen.dart';
 import 'mentions_screen.dart';
 import 'messages_screen.dart';
 import 'timeline_screen.dart';
@@ -26,7 +25,6 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> {
   late int _index = widget.initialIndex;
   int _mentionsBadge = 0;
-  int _battlesBadge = 0;
   Timer? _timer;
 
   final _timelineKey = GlobalKey<TimelineScreenState>();
@@ -50,13 +48,9 @@ class _AppShellState extends State<AppShell> {
 
   Future<void> _refreshBadges() async {
     final n = await SupabaseService.instance.unreadNotificationsCount();
-    final pending = await BattleService.instance.fetchPending();
 
     if (!mounted) return;
-    setState(() {
-      _mentionsBadge = n;
-      _battlesBadge = pending.length;
-    });
+    setState(() => _mentionsBadge = n);
   }
 
   Future<void> _onTabTap(int i) async {
@@ -96,7 +90,7 @@ class _AppShellState extends State<AppShell> {
         children: [
           TimelineScreen(key: _timelineKey, showChrome: false),
           const ExploreScreen(),
-          const BattlesScreen(),
+          const MatchScreen(),
           MentionsScreen(key: _mentionsKey, showChrome: false),
           const MessagesScreen(showChrome: false),
         ],
@@ -104,7 +98,7 @@ class _AppShellState extends State<AppShell> {
       bottomNavigationBar: ShareBottomNav(
         currentIndex: _index,
         mentionsBadge: _mentionsBadge,
-        battlesBadge: _battlesBadge,
+        battlesBadge: 0,
         onTap: _onTabTap,
       ),
       floatingActionButton: _index == 0 ? _shareButton() : null,
