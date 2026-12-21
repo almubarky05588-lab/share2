@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
-import 'battle.dart';
 
 /// بيانات صفحة المستخدم
 class UserProfile {
@@ -23,9 +22,12 @@ class UserProfile {
     this.isFollowing = false,
     this.isBlocked = false,
     this.blockedMe = false,
-    this.battlePoints = 0,
-    this.battlesCount = 0,
-    this.battlesWon = 0,
+    this.rating = 1000,
+    this.matchesCount = 0,
+    this.wins = 0,
+    this.losses = 0,
+    this.countryCode,
+    this.regionCode,
     this.isTester = false,
   });
 
@@ -47,18 +49,27 @@ class UserProfile {
   final bool isBlocked;
   final bool blockedMe;
 
-  /// نقاط النزال
-  final int battlePoints;
-  final int battlesCount;
-  final int battlesWon;
+  /// المواجهات
+  final int rating;
+  final int matchesCount;
+  final int wins;
+  final int losses;
+
+  /// الدولة والمنطقة
+  final String? countryCode;
+  final String? regionCode;
 
   /// حساب اختبار — بلا حد يومي
   final bool isTester;
 
-  BattleRank get rank => BattleRankInfo.fromPoints(battlePoints);
-
-  /// الحد اليومي للنزالات
-  int get dailyBattleLimit => isTester ? 999 : rank.dailyLimit;
+  /// علم الدولة من رمزها (SA ← 🇸🇦)
+  String get flag {
+    final c = countryCode;
+    if (c == null || c.length != 2) return '🏳️';
+    return String.fromCharCodes(
+      c.toUpperCase().codeUnits.map((u) => 0x1F1E6 + u - 65),
+    );
+  }
 
   String get initial => name.isEmpty ? '؟' : name.characters.first;
 
@@ -110,7 +121,7 @@ class UserProfile {
     bool? isBlocked,
     bool? blockedMe,
     int? followers,
-    int? battlePoints,
+    int? rating,
   }) =>
       UserProfile(
         id: id,
@@ -130,9 +141,12 @@ class UserProfile {
         isFollowing: isFollowing ?? this.isFollowing,
         isBlocked: isBlocked ?? this.isBlocked,
         blockedMe: blockedMe ?? this.blockedMe,
-        battlePoints: battlePoints ?? this.battlePoints,
-        battlesCount: battlesCount,
-        battlesWon: battlesWon,
+        rating: rating ?? this.rating,
+        matchesCount: matchesCount,
+        wins: wins,
+        losses: losses,
+        countryCode: countryCode,
+        regionCode: regionCode,
         isTester: isTester,
       );
 
@@ -154,9 +168,12 @@ class UserProfile {
         isFollowing: map['is_following'] as bool? ?? false,
         isBlocked: map['is_blocked'] as bool? ?? false,
         blockedMe: map['blocked_me'] as bool? ?? false,
-        battlePoints: (map['battle_points'] as num?)?.toInt() ?? 0,
-        battlesCount: (map['battles_count'] as num?)?.toInt() ?? 0,
-        battlesWon: (map['battles_won'] as num?)?.toInt() ?? 0,
+        rating: (map['rating'] as num?)?.toInt() ?? 1000,
+        matchesCount: (map['matches_count'] as num?)?.toInt() ?? 0,
+        wins: (map['wins'] as num?)?.toInt() ?? 0,
+        losses: (map['losses'] as num?)?.toInt() ?? 0,
+        countryCode: map['country_code']?.toString(),
+        regionCode: map['region_code']?.toString(),
         isTester: map['is_tester'] as bool? ?? false,
       );
 }
