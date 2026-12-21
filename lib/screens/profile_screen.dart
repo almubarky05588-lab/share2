@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../models/battle.dart';
 import '../models/post.dart';
 import '../models/user_profile.dart';
 import '../services/supabase_service.dart';
@@ -9,17 +8,13 @@ import '../theme/app_theme.dart';
 import '../theme/handle_text.dart';
 import '../widgets/avatar_circle.dart';
 import '../widgets/post_card.dart';
-import '../widgets/rank_badge.dart';
-import '../widgets/rank_showcase.dart';
 import 'auth_screen.dart';
 import 'chat_screen.dart';
 import 'compose_screen.dart';
 import 'hashtag_screen.dart';
 import 'post_detail_screen.dart';
 import 'settings_screen.dart';
-import 'spoils_screen.dart';
 import 'user_list_screen.dart';
-import 'waves_screen.dart';
 
 /// صفحة المستخدم — بدون userId تعرض ملفي أنا
 class ProfileScreen extends StatefulWidget {
@@ -89,21 +84,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _load();
   }
 
-  /// مشهد الرتبة
-  void _showRank() {
-    final p = _profile;
-    if (p == null) return;
-
-    RankShowcase.show(
-      context,
-      rank: p.rank,
-      name: p.name,
-      points: p.battlePoints,
-      battles: p.battlesCount,
-      wins: p.battlesWon,
-    );
-  }
-
   /// يفتح موقع المستخدم في المتصفح
   Future<void> _openWebsite() async {
     final url = _profile?.websiteUrl;
@@ -117,18 +97,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!ok) _snack('تعذّر فتح الرابط');
-  }
-
-  void _openWaves() {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const WavesScreen()),
-    );
-  }
-
-  void _openSpoils() {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const SpoilsScreen()),
-    );
   }
 
   Future<void> _mention() async {
@@ -536,19 +504,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       onTap: () => Navigator.of(context).maybePop(),
                     ),
                   const Spacer(),
-                  if (_isMe) ...[
-                    _circleButton(
-                      icon: Icons.military_tech_outlined,
-                      onTap: _openSpoils,
-                    ),
-                    const SizedBox(width: 8),
-                    _circleButton(icon: Icons.waves, onTap: _openWaves),
-                    const SizedBox(width: 8),
+                  if (_isMe)
                     _circleButton(
                       icon: Icons.settings_outlined,
                       onTap: _openSettings,
-                    ),
-                  ] else
+                    )
+                  else
                     _circleButton(
                       icon: Icons.more_horiz,
                       onTap: _openMenu,
@@ -629,19 +590,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         size: 19, color: AppColors.blue),
                   ),
                 ],
-                if (p.rank != BattleRank.rookie) ...[
+                if (p.countryCode != null) ...[
                   const SizedBox(width: 8),
                   Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: InkWell(
-                      onTap: _showRank,
-                      borderRadius: BorderRadius.circular(20),
-                      child: RankBadge(
-                        rank: p.rank,
-                        withLabel: true,
-                        size: 15,
-                      ),
-                    ),
+                    padding: const EdgeInsets.only(top: 5),
+                    child: Text(p.flag, style: const TextStyle(fontSize: 19)),
                   ),
                 ],
               ],
