@@ -77,7 +77,7 @@ extension SupabaseProfileApi on SupabaseService {
         followers: 0,
         following: 0,
         posts: 0,
-        battlePoints: (r['battle_points'] as num?)?.toInt() ?? 0,
+        rating: (r['rating'] as num?)?.toInt() ?? 1000,
       );
 
   // ── قوائم المتابعة ───────────────────────────────────────
@@ -86,7 +86,7 @@ extension SupabaseProfileApi on SupabaseService {
     final rows = await _db
         .from('follows')
         .select(
-          'follower:profiles!follows_follower_id_fkey(id, handle, name, bio, avatar_url, verified, battle_points)',
+          'follower:profiles!follows_follower_id_fkey(id, handle, name, bio, avatar_url, verified, rating, country_code)',
         )
         .eq('following_id', userId)
         .limit(100);
@@ -102,7 +102,7 @@ extension SupabaseProfileApi on SupabaseService {
     final rows = await _db
         .from('follows')
         .select(
-          'following:profiles!follows_following_id_fkey(id, handle, name, bio, avatar_url, verified, battle_points)',
+          'following:profiles!follows_following_id_fkey(id, handle, name, bio, avatar_url, verified, rating, country_code)',
         )
         .eq('follower_id', userId)
         .limit(100);
@@ -304,7 +304,8 @@ extension SupabaseProfileApi on SupabaseService {
         .from('profiles')
         .select(
           'id, handle, name, bio, location, website, avatar_url, cover_url, '
-          'verified, created_at, battle_points, battles_count, battles_won, is_tester',
+          'verified, created_at, rating, matches_count, wins, losses, '
+          'country_code, region_code, is_tester',
         )
         .eq('id', userId)
         .maybeSingle();
@@ -368,9 +369,12 @@ extension SupabaseProfileApi on SupabaseService {
       followsYou: followsYou,
       isBlocked: blocked,
       blockedMe: hasBlockedMe,
-      battlePoints: (row['battle_points'] as num?)?.toInt() ?? 0,
-      battlesCount: (row['battles_count'] as num?)?.toInt() ?? 0,
-      battlesWon: (row['battles_won'] as num?)?.toInt() ?? 0,
+      rating: (row['rating'] as num?)?.toInt() ?? 1000,
+      matchesCount: (row['matches_count'] as num?)?.toInt() ?? 0,
+      wins: (row['wins'] as num?)?.toInt() ?? 0,
+      losses: (row['losses'] as num?)?.toInt() ?? 0,
+      countryCode: row['country_code']?.toString(),
+      regionCode: row['region_code']?.toString(),
       isTester: row['is_tester'] as bool? ?? false,
     );
 
@@ -441,7 +445,7 @@ extension SupabaseProfileApi on SupabaseService {
     var builder = _db
         .from('profiles')
         .select(
-            'id, handle, name, bio, avatar_url, verified, battle_points');
+            'id, handle, name, bio, avatar_url, verified, rating, country_code');
 
     if (q.isNotEmpty) {
       builder = builder.or('handle.ilike.%$q%,name.ilike.%$q%');
