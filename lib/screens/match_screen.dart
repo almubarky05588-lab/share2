@@ -315,7 +315,10 @@ class _MatchPlayScreenState extends State<MatchPlayScreen> {
     try {
       // مواجهة معلّقة؟ أكملها
       final existing = await _svc.current();
-      if (existing != null) return _begin(existing);
+      if (existing != null) {
+        await _begin(existing);
+        return;
+      }
 
       // ادخل الطابور وانتظر خصمًا حيًّا بضع ثوانٍ
       await _svc.enqueue();
@@ -323,7 +326,10 @@ class _MatchPlayScreenState extends State<MatchPlayScreen> {
         await Future<void>.delayed(const Duration(milliseconds: 1400));
         if (!mounted) return;
         final picked = await _svc.current();
-        if (picked != null) return _begin(picked);
+        if (picked != null) {
+          await _begin(picked);
+          return;
+        }
       }
 
       // لا أحد: شبح أو تدريب
