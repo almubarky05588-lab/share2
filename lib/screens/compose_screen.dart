@@ -116,8 +116,6 @@ class _ComposeScreenState extends State<ComposeScreen> {
       _remaining >= 0 &&
       !_sending;
 
-  }
-
   Future<void> _pickImage() async {
     final x = await _picker.pickImage(
       source: ImageSource.gallery,
@@ -277,7 +275,6 @@ class _ComposeScreenState extends State<ComposeScreen> {
     );
   }
 
-  /// اختيار الغنائم
   Widget _originalPost(BuildContext context, Post p) {
     final t = Theme.of(context).textTheme;
 
