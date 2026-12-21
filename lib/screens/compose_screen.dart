@@ -4,11 +4,8 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
-import '../models/jump.dart';
 import '../models/post.dart';
-import '../models/spoil.dart';
 import '../models/user_profile.dart';
-import '../services/battle_service.dart';
 import '../services/profile_cache.dart';
 import '../services/supabase_service.dart';
 import '../theme/app_theme.dart';
@@ -29,7 +26,6 @@ class ComposeScreen extends StatefulWidget {
 
 class _ComposeScreenState extends State<ComposeScreen> {
   static const _maxLength = 280;
-  static const _gold = Color(0xFFD4A017);
 
   /// النص الابتدائي معزول الاتجاه حتى لا تنقلب @ في المنشن
   late final RichComposeController _controller = RichComposeController(
@@ -43,12 +39,8 @@ class _ComposeScreenState extends State<ComposeScreen> {
   /// يبدأ من الذاكرة المؤقتة — فتظهر صورتي فورًا بلا وميض
   UserProfile? _me = ProfileCache.me;
 
-  Jump? _wave;
-  bool _useWave = false;
 
   /// الغنائم المتاحة والمختارة
-  List<Spoil> _spoils = const [];
-  final Set<String> _picked = {};
 
   List<UserProfile> _suggestions = const [];
   Timer? _debounce;
@@ -112,49 +104,18 @@ class _ComposeScreenState extends State<ComposeScreen> {
   Future<void> _loadMe() async {
     final me = await SupabaseService.instance.fetchMyProfile();
 
-    Jump? wave;
-    List<Spoil> spoils = const [];
-
-    if (!_isReply) {
-      wave = await BattleService.instance.firstAvailableWave();
-      spoils = await BattleService.instance.availableSpoils();
-    }
-
     if (!mounted) return;
-    setState(() {
-      _me = me ?? _me;
-      _wave = wave;
-      _spoils = spoils;
-    });
+    setState(() => _me = me ?? _me);
   }
 
   int get _remaining =>
       _maxLength - _controller.cleanText.characters.length;
-
-  int get _pickedReach => _spoils
-      .where((s) => _picked.contains(s.id))
-      .fold(0, (sum, s) => sum + s.reach);
 
   bool get _canSend =>
       (_controller.cleanText.trim().isNotEmpty || _media != null) &&
       _remaining >= 0 &&
       !_sending;
 
-  void _togglePick(Spoil s) {
-    setState(() {
-      if (_picked.contains(s.id)) {
-        _picked.remove(s.id);
-      } else {
-        if (_picked.length >= 3) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('حد أقصى ٣ غنائم')),
-          );
-          return;
-        }
-        _picked.add(s.id);
-        _useWave = false;
-      }
-    });
   }
 
   Future<void> _pickImage() async {
@@ -211,28 +172,12 @@ class _ComposeScreenState extends State<ComposeScreen> {
         type = r.type;
       }
 
-      if (_picked.isNotEmpty) {
-        await BattleService.instance.publishWithSpoils(
-          spoilIds: _picked.toList(),
-          body: body,
-          mediaUrl: url,
-          mediaType: type,
-        );
-      } else if (_useWave && _wave != null) {
-        await BattleService.instance.publishWithWave(
-          waveId: _wave!.id,
-          body: body,
-          mediaUrl: url,
-          mediaType: type,
-        );
-      } else {
-        await SupabaseService.instance.createPost(
-          body,
-          replyTo: widget.replyTo?.id,
-          mediaUrl: url,
-          mediaType: type,
-        );
-      }
+      await SupabaseService.instance.createPost(
+        body,
+        replyTo: widget.replyTo?.id,
+        mediaUrl: url,
+        mediaType: type,
+      );
 
       if (!mounted) return;
       Navigator.of(context).pop(true);
@@ -264,8 +209,6 @@ class _ComposeScreenState extends State<ComposeScreen> {
                   _editor(context),
                   if (_suggestions.isNotEmpty) _mentionList(context),
                   if (_media != null) _preview(),
-                  if (_spoils.isNotEmpty) _spoilsBlock(context),
-                  if (_wave != null && _picked.isEmpty) _waveToggle(context),
                 ],
               ),
             ),
@@ -277,19 +220,8 @@ class _ComposeScreenState extends State<ComposeScreen> {
   }
 
   Widget _header(BuildContext context) {
-    final label = _isReply
-        ? 'رد'
-        : _picked.isNotEmpty
-            ? '⚔️ انشر بغنيمة'
-            : _useWave
-                ? '🌊 انشر بموجة'
-                : 'share';
-
-    final color = _picked.isNotEmpty
-        ? _gold
-        : _useWave
-            ? const Color(0xFF2F6BFF)
-            : AppColors.brand;
+    final label = _isReply ? 'رد' : 'share';
+    const color = AppColors.brand;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -346,178 +278,6 @@ class _ComposeScreenState extends State<ComposeScreen> {
   }
 
   /// اختيار الغنائم
-  Widget _spoilsBlock(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
-      child: Directionality(
-        textDirection: TextDirection.rtl,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                const Text('⚔️', style: TextStyle(fontSize: 16)),
-                const SizedBox(width: 8),
-                Text(
-                  'انشر بغنيمة',
-                  style: t.titleMedium?.copyWith(fontSize: 14, color: _gold),
-                ),
-                const Spacer(),
-                if (_picked.isNotEmpty)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 10, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: _gold.withOpacity(0.15),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      '$_pickedReach مشاهدة',
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        height: 1.6,
-                        fontWeight: FontWeight.w700,
-                        color: _gold,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            ..._spoils.map((s) => _spoilRow(context, s)),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _spoilRow(BuildContext context, Spoil s) {
-    final t = Theme.of(context).textTheme;
-    final on = _picked.contains(s.id);
-
-    return InkWell(
-      onTap: () => _togglePick(s),
-      borderRadius: BorderRadius.circular(13),
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(
-          color: on ? _gold.withOpacity(0.1) : AppColors.border.withOpacity(0.3),
-          borderRadius: BorderRadius.circular(13),
-          border: Border.all(
-            color: on ? _gold : Colors.transparent,
-            width: 1.4,
-          ),
-        ),
-        child: Row(
-          children: [
-            AvatarCircle(
-              initial: s.loserInitial,
-              seed: s.loserSeed,
-              imageUrl: s.loserAvatar,
-              size: 32,
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'جمهور ${s.loserName}',
-                    style: t.titleMedium?.copyWith(fontSize: 13.5),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    '${s.reach} مشاهدة · ${s.timeLeftLabel}',
-                    style: t.bodySmall?.copyWith(fontSize: 11.5),
-                  ),
-                ],
-              ),
-            ),
-            Icon(
-              on ? Icons.check_circle : Icons.circle_outlined,
-              size: 21,
-              color: on ? _gold : AppColors.textMuted,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _waveToggle(BuildContext context) {
-    final w = _wave!;
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
-      child: Directionality(
-        textDirection: TextDirection.rtl,
-        child: InkWell(
-          onTap: () => setState(() => _useWave = !_useWave),
-          borderRadius: BorderRadius.circular(16),
-          child: Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              gradient: _useWave
-                  ? const LinearGradient(
-                      colors: [Color(0xFF5B63E0), Color(0xFF2F6BFF)],
-                    )
-                  : null,
-              color: _useWave ? null : AppColors.border.withOpacity(0.35),
-              border: Border.all(
-                color: _useWave
-                    ? Colors.transparent
-                    : AppColors.brand.withOpacity(0.35),
-              ),
-            ),
-            child: Row(
-              children: [
-                const Text('🌊', style: TextStyle(fontSize: 22)),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'انشر بموجة',
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w800,
-                          color:
-                              _useWave ? AppColors.background : AppColors.text,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        'يصل لـ${w.reachLabel} · ${w.daysLeft} يومًا',
-                        style: TextStyle(
-                          fontSize: 12,
-                          height: 1.6,
-                          color: _useWave
-                              ? Colors.white70
-                              : AppColors.textMuted,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Switch(
-                  value: _useWave,
-                  activeColor: Colors.white,
-                  activeTrackColor: Colors.white24,
-                  onChanged: (v) => setState(() => _useWave = v),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _originalPost(BuildContext context, Post p) {
     final t = Theme.of(context).textTheme;
 
