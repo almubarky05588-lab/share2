@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../models/battle.dart';
 import 'sound_fx.dart';
 
 /// مؤثر الفوز — تاج ينزل مع ومضة ذهبية
@@ -11,16 +10,13 @@ class VictoryOverlay extends StatefulWidget {
   const VictoryOverlay({
     super.key,
     required this.points,
-    this.rankUp,
   });
 
   final int points;
-  final BattleRank? rankUp;
 
   static Future<void> show(
     BuildContext context, {
     required int points,
-    BattleRank? rankUp,
   }) async {
     await showGeneralDialog<void>(
       context: context,
@@ -28,7 +24,7 @@ class VictoryOverlay extends StatefulWidget {
       barrierColor: Colors.black87,
       transitionDuration: const Duration(milliseconds: 200),
       pageBuilder: (_, __, ___) =>
-          VictoryOverlay(points: points, rankUp: rankUp),
+          VictoryOverlay(points: points),
     );
   }
 
@@ -139,7 +135,7 @@ class _VictoryOverlayState extends State<VictoryOverlay>
                                   color: _gold.withOpacity(0.5)),
                             ),
                             child: Text(
-                              '+٣ نقاط · المجموع ${widget.points}',
+                              '${widget.points >= 0 ? "+" : ""}${widget.points} تقييم',
                               style: const TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w700,
@@ -148,47 +144,6 @@ class _VictoryOverlayState extends State<VictoryOverlay>
                               ),
                             ),
                           ),
-                          if (widget.rankUp != null) ...[
-                            const SizedBox(height: 16),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 20, vertical: 12),
-                              decoration: BoxDecoration(
-                                color: widget.rankUp!.color
-                                    .withOpacity(0.18),
-                                borderRadius: BorderRadius.circular(16),
-                                border: Border.all(
-                                    color: widget.rankUp!.color),
-                              ),
-                              child: Column(
-                                children: [
-                                  Icon(widget.rankUp!.icon,
-                                      size: 30,
-                                      color: widget.rankUp!.color),
-                                  const SizedBox(height: 7),
-                                  Text(
-                                    'ترقّيتَ إلى ${widget.rankUp!.label}',
-                                    style: TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w800,
-                                      color: widget.rankUp!.color,
-                                    ),
-                                  ),
-                                  if (widget.rankUp!.grantsJump) ...[
-                                    const SizedBox(height: 5),
-                                    const Text(
-                                      'حصلتَ على موجة 🌊',
-                                      style: TextStyle(
-                                        fontSize: 13,
-                                        height: 1.6,
-                                        color: Colors.white70,
-                                      ),
-                                    ),
-                                  ],
-                                ],
-                              ),
-                            ),
-                          ],
                           const SizedBox(height: 26),
                           const Text(
                             'اضغط للإغلاق',
