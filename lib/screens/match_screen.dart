@@ -1,9 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../services/match_service.dart';
-import '../services/supabase_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/clash_overlay.dart';
 import '../widgets/victory_overlay.dart';
@@ -39,9 +39,9 @@ class _MatchScreenState extends State<MatchScreen> {
 
   Future<void> _load() async {
     try {
-      final uid = SupabaseService.instance.currentUserId;
+      final uid = Supabase.instance.client.auth.currentUser?.id;
       if (uid != null) {
-        _me = await SupabaseService.instance.client
+        _me = await Supabase.instance.client
             .from('profiles')
             .select('rating, matches_count, wins, losses, country_code')
             .eq('id', uid)
