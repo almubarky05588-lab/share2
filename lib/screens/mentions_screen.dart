@@ -6,7 +6,6 @@ import '../theme/app_theme.dart';
 import '../theme/handle_text.dart';
 import '../widgets/avatar_circle.dart';
 import '../widgets/share_bottom_nav.dart';
-import '../widgets/victory_overlay.dart';
 import 'post_detail_screen.dart';
 import 'profile_screen.dart';
 
@@ -72,22 +71,9 @@ class MentionsScreenState extends State<MentionsScreen> {
   List<Object> get _entries => buildNotificationEntries(_filtered);
 
   Future<void> _openItem(NotificationItem item) async {
-    // الفوز — يعرض المؤثر
-    if (item.type == NotificationType.battleWon) {
-      final me = await SupabaseService.instance.fetchMyProfile();
-      if (!mounted) return;
-
-      await VictoryOverlay.show(
-        context,
-        points: me?.battlePoints ?? 0,
-        rankUp: null,
-      );
-      return;
-    }
-
-    // التحدي أو الخسارة — يفتح شاشة النزالات
+    // إشعارات المواجهات — تُفتح من تبويب النزال
     if (item.isBattle) {
-      _snack('افتح تبويب النزالات لمتابعة التفاصيل');
+      _snack('افتح تبويب النزال لمتابعة التفاصيل');
       return;
     }
 
