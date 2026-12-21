@@ -216,11 +216,12 @@ class MatchService {
     return MatchSession.fromMap(Map<String, dynamic>.from(res as Map));
   }
 
-  /// يرسل إجابة سؤال. [position] من ١ إلى ٥، و[choice] من ٠ إلى ٣.
+  /// يرسل إجابة سؤال. [position] من ١ إلى ٥، و[choice] من ٠ إلى ٣،
+  /// أو `null` إذا انتهى الوقت بلا إجابة — فيحتسبها الخادم خطأً.
   Future<AnswerResult> answer({
     required String matchId,
     required int position,
-    required int choice,
+    required int? choice,
   }) async {
     final res = await _db.rpc('match_answer', params: {
       'p_match': matchId,
