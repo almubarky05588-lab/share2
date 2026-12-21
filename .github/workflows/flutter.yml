@@ -11,7 +11,7 @@ permissions:
 jobs:
   analyze:
     name: تحليل وبناء
-    runs-on: macos-14
+    runs-on: macos-latest
 
     steps:
       - name: سحب المستودع
